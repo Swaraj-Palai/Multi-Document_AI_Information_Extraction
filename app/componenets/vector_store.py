@@ -126,29 +126,27 @@ def remove_document_from_registry(document_id: str) -> bool:
 
 
 def load_vector_store() -> Optional[FAISS]:
-    """Load existing FAISS vector store from disk."""
+    """Load existing FAISS vector store from disk without loading an embedding model unnecessarily."""
+    index_file = os.path.join(DB_FAISS_PATH, "index.faiss")
+    if not os.path.exists(index_file):
+        logger.info("No existing FAISS index found; skipping embedding-model initialization.")
+        return None
+
     try:
         embedding_model = get_embedding_model()
         if embedding_model is None:
             raise CustomException("Failed to initialize embedding model.")
 
-        index_file = os.path.join(DB_FAISS_PATH, "index.faiss")
-        if os.path.exists(DB_FAISS_PATH) and os.path.exists(index_file):
-            logger.info(f"Loading existing vector database from '{DB_FAISS_PATH}'...")
-            return FAISS.load_local(
-                DB_FAISS_PATH,
-                embedding_model,
-                allow_dangerous_deserialization=True
-            )
-        else:
-            logger.warning(f"No vector database found at '{DB_FAISS_PATH}'.")
-            return None
-
+        logger.info(f"Loading existing vector database from '{DB_FAISS_PATH}'...")
+        return FAISS.load_local(
+            DB_FAISS_PATH,
+            embedding_model,
+            allow_dangerous_deserialization=True
+        )
     except Exception as e:
         error_msg = CustomException("Failed to load vector store from disk.", e)
         logger.error(str(error_msg))
         return None
-
 
 def save_vector_store(text_chunks: List[Document]) -> Optional[FAISS]:
     """Create a new FAISS vector store from text chunks and save to disk."""
