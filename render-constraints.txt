@@ -1,0 +1,2 @@
+# Keep the hosted CPU-only demo from installing the CUDA-enabled PyTorch wheels.
+torch==2.6.0+cpu
